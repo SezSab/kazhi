@@ -251,14 +251,32 @@ struct SegmentView: View {
 
     private func line(final: String, partial: String, size: Double,
                       opacity: Double, weight: Font.Weight) -> some View {
-        (Text(final).foregroundColor(.white.opacity(opacity))
-         + Text(isLast ? partial : "").foregroundColor(.white.opacity(opacity * 0.45)))
+        let part = isLast ? partial : ""
+        // Subtitles must always show the LATEST words: when the text outgrows
+        // ~3 lines, trim from the FRONT (word boundary) with a leading ellipsis.
+        let shown = Self.tail(final, budget: Self.charBudget(for: size) - part.count)
+        return (Text(shown).foregroundColor(.white.opacity(opacity))
+         + Text(part).foregroundColor(.white.opacity(opacity * 0.45)))
             .font(.system(size: size, weight: weight, design: .rounded))
-            .lineLimit(3)
             .frame(maxWidth: .infinity, alignment: .leading)
             .shadow(color: .black.opacity(0.65), radius: 2.5, y: 1)
             .contentTransition(.opacity)
             .animation(.linear(duration: 0.1), value: final)
+    }
+
+    /// ~3 lines worth of characters at this font size on the panel width.
+    private static func charBudget(for size: Double) -> Int {
+        max(40, Int(4600 / size))
+    }
+
+    private static func tail(_ text: String, budget: Int) -> String {
+        let budget = max(20, budget)
+        guard text.count > budget else { return text }
+        var t = String(text.suffix(budget))
+        if let space = t.firstIndex(of: " ") {
+            t = String(t[t.index(after: space)...])
+        }
+        return "…" + t
     }
 }
 

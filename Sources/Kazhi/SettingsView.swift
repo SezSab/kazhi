@@ -12,6 +12,8 @@ struct SettingsRootView: View {
                 .tabItem { Label(L("tab.transcription"), systemImage: "waveform") }
             InsertionTab()
                 .tabItem { Label(L("tab.insertion"), systemImage: "keyboard") }
+            CaptionsTab()
+                .tabItem { Label(L("tab.captions"), systemImage: "captions.bubble") }
             AdvancedTab()
                 .tabItem { Label(L("tab.advanced"), systemImage: "slider.horizontal.3") }
             HistoryTab()
@@ -184,6 +186,58 @@ struct InsertionTab: View {
                 Text(L("ins.note"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+// MARK: - Captions
+
+struct CaptionsTab: View {
+    @EnvironmentObject var settings: AppSettings
+
+    private static let targetLanguages: [(String, String)] = [
+        ("bg", "Български"), ("en", "English"), ("tr", "Türkçe"), ("de", "Deutsch"),
+        ("ru", "Русский"), ("es", "Español"), ("fr", "Français"), ("it", "Italiano")
+    ]
+
+    var body: some View {
+        Form {
+            Section(L("cap.section")) {
+                KeyboardShortcuts.Recorder(L("cap.hotkey"), name: .captions)
+                Text(L("cap.note"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section(L("adv.translationSection")) {
+                Toggle(L("cap.translate"), isOn: $settings.captionTranslate)
+                if settings.captionTranslate {
+                    Picker(L("adv.toLang"), selection: $settings.captionTargetLang) {
+                        ForEach(Self.targetLanguages, id: \.0) { code, name in
+                            Text(name).tag(code)
+                        }
+                    }
+                    Toggle(L("cap.showOriginal"), isOn: $settings.captionShowOriginal)
+                }
+            }
+            Section {
+                HStack {
+                    Text(L("cap.fontSize"))
+                    Slider(value: $settings.captionFontSize, in: 14...34, step: 1)
+                        .frame(width: 180)
+                    Text("\(Int(settings.captionFontSize)) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                PermissionRow(
+                    label: L("cap.screenrecPermission"),
+                    granted: SystemAudioCapture.hasPermission
+                ) {
+                    SystemAudioCapture.requestPermission()
+                    NSWorkspace.shared.open(URL(string:
+                        "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+                }
             }
         }
         .formStyle(.grouped)

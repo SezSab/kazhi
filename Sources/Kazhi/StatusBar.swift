@@ -30,6 +30,7 @@ final class StatusBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     func refreshIcon() {
         let active = DictationController.shared.state.isActive
+            || CaptionController.shared.state.isActive
         statusItem.button?.image = icon(recording: active)
     }
 
@@ -52,6 +53,16 @@ final class StatusBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
                                     action: #selector(toggleDictation), keyEquivalent: "")
         toggleItem.target = self
         menu.addItem(toggleItem)
+
+        var captionsTitle = L("menu.captions")
+        if let shortcut = KeyboardShortcuts.getShortcut(for: .captions) {
+            captionsTitle += " (\(shortcut))"
+        }
+        let captionsItem = NSMenuItem(title: captionsTitle,
+                                      action: #selector(toggleCaptions), keyEquivalent: "")
+        captionsItem.target = self
+        captionsItem.state = CaptionController.shared.state.isActive ? .on : .off
+        menu.addItem(captionsItem)
         menu.addItem(NSMenuItem.separator())
 
         let settingsItem = NSMenuItem(title: L("menu.settings"),
@@ -66,6 +77,10 @@ final class StatusBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     @objc private func toggleDictation() {
         DictationController.shared.toggle()
+    }
+
+    @objc private func toggleCaptions() {
+        CaptionController.shared.toggle()
     }
 
     @objc private func openSettingsAction() {

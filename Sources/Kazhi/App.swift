@@ -2,8 +2,10 @@ import AppKit
 import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
-    /// Default: ⌥Space — работи отвсякъде.
+    /// Default: ⌥Space — works everywhere.
     static let dictation = Self("dictation", default: .init(.space, modifiers: [.option]))
+    /// Default: ⌃⌥Space — live captions from system audio.
+    static let captions = Self("captions", default: .init(.space, modifiers: [.control, .option]))
 }
 
 @MainActor
@@ -25,6 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         KeyboardShortcuts.onKeyUp(for: .dictation) {
             if settings.hotkeyMode == .hold { controller.stop() }
+        }
+        KeyboardShortcuts.onKeyDown(for: .captions) {
+            CaptionController.shared.toggle()
         }
 
         // Първо стартиране — отвори настройките, ако няма ключ
@@ -49,6 +54,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 DebugLog.log("toggle triggered externally")
                 DictationController.shared.toggle()
+            }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: .init("bg.nux.kazhi.captions"), object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in
+                DebugLog.log("captions toggle triggered externally")
+                CaptionController.shared.toggle()
             }
         }
     }

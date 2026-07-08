@@ -83,6 +83,12 @@ final class AppSettings: ObservableObject {
     @Published var translationEnabled: Bool { didSet { d.set(translationEnabled, forKey: "translationEnabled") } }
     @Published var translationTarget: String { didSet { d.set(translationTarget, forKey: "translationTarget") } }
 
+    // MARK: - Live captions (system audio)
+    @Published var captionTranslate: Bool { didSet { d.set(captionTranslate, forKey: "captionTranslate") } }
+    @Published var captionTargetLang: String { didSet { d.set(captionTargetLang, forKey: "captionTargetLang") } }
+    @Published var captionShowOriginal: Bool { didSet { d.set(captionShowOriginal, forKey: "captionShowOriginal") } }
+    @Published var captionFontSize: Double { didSet { d.set(captionFontSize, forKey: "captionFontSize") } }
+
     private init() {
         // Ключ: Keychain, с еднократна миграция от UserDefaults seed
         var key = Keychain.get(account: "soniox-api-key") ?? ""
@@ -118,6 +124,10 @@ final class AppSettings: ObservableObject {
         launchAtLogin = d.object(forKey: "launchAtLogin") as? Bool ?? false
         translationEnabled = d.object(forKey: "translationEnabled") as? Bool ?? false
         translationTarget = d.string(forKey: "translationTarget") ?? "en"
+        captionTranslate = d.object(forKey: "captionTranslate") as? Bool ?? false
+        captionTargetLang = d.string(forKey: "captionTargetLang") ?? "bg"
+        captionShowOriginal = d.object(forKey: "captionShowOriginal") as? Bool ?? true
+        captionFontSize = d.object(forKey: "captionFontSize") as? Double ?? 22
     }
 
     /// Сглобява config JSON за Soniox WebSocket сесия.
@@ -152,6 +162,25 @@ final class AppSettings: ObservableObject {
         if !context.isEmpty { cfg["context"] = context }
         if translationEnabled {
             cfg["translation"] = ["type": "one_way", "target_language": translationTarget]
+        }
+        return cfg
+    }
+
+    /// Config for the live-captions session (system audio, optional translation).
+    func sonioxCaptionConfig() -> [String: Any] {
+        var cfg: [String: Any] = [
+            "api_key": apiKey,
+            "model": model,
+            "audio_format": "pcm_s16le",
+            "sample_rate": 16000,
+            "num_channels": 1,
+            "enable_language_identification": true,
+            "enable_endpoint_detection": true,
+            "client_reference_id": "kazhi-captions"
+        ]
+        if !languageHints.isEmpty { cfg["language_hints"] = languageHints }
+        if captionTranslate {
+            cfg["translation"] = ["type": "one_way", "target_language": captionTargetLang]
         }
         return cfg
     }

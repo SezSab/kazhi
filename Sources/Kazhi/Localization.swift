@@ -30,6 +30,19 @@ enum Localization {
 
     private static let tables: [String: [String: String]] = [
         "en": [
+            "tab.captions": "Captions",
+            "menu.captions": "Live captions (system audio)",
+            "cap.section": "Live captions from system audio",
+            "cap.hotkey": "Captions:",
+            "cap.note": "Transcribes whatever your Mac is playing — YouTube, calls, movies — and shows it as subtitles. Requires Screen Recording permission (that's where macOS keeps system-audio capture).",
+            "cap.translate": "Translate captions in real time",
+            "cap.showOriginal": "Also show the original text",
+            "cap.fontSize": "Caption font size",
+            "cap.screenrecPermission": "Screen Recording (system audio capture)",
+            "cap.live": "LIVE",
+            "cap.waiting": "Waiting for audio…",
+            "err.screenrec": "Screen Recording permission is required to capture system audio — System Settings → Privacy & Security → Screen Recording → Kazhi, then restart the app.",
+
             "menu.toggle": "Start/stop dictation",
             "menu.settings": "Settings…",
             "menu.quit": "Quit Kazhi",
@@ -111,6 +124,19 @@ enum Localization {
             "hist.sec": "sec"
         ],
         "bg": [
+            "tab.captions": "Субтитри",
+            "menu.captions": "Live субтитри (системен звук)",
+            "cap.section": "Live субтитри от системния звук",
+            "cap.hotkey": "Субтитри:",
+            "cap.note": "Транскрибира каквото Mac-ът възпроизвежда — YouTube, разговори, филми — и го показва като субтитри. Изисква Screen Recording право (там macOS държи записа на системния звук).",
+            "cap.translate": "Превеждай субтитрите в реално време",
+            "cap.showOriginal": "Показвай и оригиналния текст",
+            "cap.fontSize": "Размер на субтитрите",
+            "cap.screenrecPermission": "Screen Recording (запис на системния звук)",
+            "cap.live": "НА ЖИВО",
+            "cap.waiting": "Чакам звук…",
+            "err.screenrec": "Трябва Screen Recording право за системния звук — System Settings → Privacy & Security → Screen Recording → Kazhi, после рестартирай приложението.",
+
             "menu.toggle": "Старт/стоп диктовка",
             "menu.settings": "Настройки…",
             "menu.quit": "Изход от Kazhi",
@@ -192,6 +218,19 @@ enum Localization {
             "hist.sec": "сек"
         ],
         "tr": [
+            "tab.captions": "Altyazılar",
+            "menu.captions": "Canlı altyazı (sistem sesi)",
+            "cap.section": "Sistem sesinden canlı altyazı",
+            "cap.hotkey": "Altyazılar:",
+            "cap.note": "Mac'in çaldığı her şeyi — YouTube, aramalar, filmler — yazıya döker ve altyazı olarak gösterir. Ekran Kaydı izni gerektirir (macOS sistem sesi yakalamayı orada tutar).",
+            "cap.translate": "Altyazıları gerçek zamanlı çevir",
+            "cap.showOriginal": "Orijinal metni de göster",
+            "cap.fontSize": "Altyazı yazı boyutu",
+            "cap.screenrecPermission": "Ekran Kaydı (sistem sesi yakalama)",
+            "cap.live": "CANLI",
+            "cap.waiting": "Ses bekleniyor…",
+            "err.screenrec": "Sistem sesini yakalamak için Ekran Kaydı izni gerekli — Sistem Ayarları → Gizlilik ve Güvenlik → Ekran Kaydı → Kazhi, sonra uygulamayı yeniden başlat.",
+
             "menu.toggle": "Dikteyi başlat/durdur",
             "menu.settings": "Ayarlar…",
             "menu.quit": "Kazhi'den çık",
@@ -273,6 +312,19 @@ enum Localization {
             "hist.sec": "sn"
         ],
         "de": [
+            "tab.captions": "Untertitel",
+            "menu.captions": "Live-Untertitel (Systemaudio)",
+            "cap.section": "Live-Untertitel aus dem Systemaudio",
+            "cap.hotkey": "Untertitel:",
+            "cap.note": "Transkribiert alles, was der Mac abspielt — YouTube, Anrufe, Filme — und zeigt es als Untertitel. Erfordert die Bildschirmaufnahme-Berechtigung (dort verwaltet macOS die Systemaudio-Aufnahme).",
+            "cap.translate": "Untertitel in Echtzeit übersetzen",
+            "cap.showOriginal": "Auch den Originaltext anzeigen",
+            "cap.fontSize": "Untertitel-Schriftgröße",
+            "cap.screenrecPermission": "Bildschirmaufnahme (Systemaudio)",
+            "cap.live": "LIVE",
+            "cap.waiting": "Warte auf Audio…",
+            "err.screenrec": "Für Systemaudio ist die Bildschirmaufnahme-Berechtigung nötig — Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme → Kazhi, dann App neu starten.",
+
             "menu.toggle": "Diktat starten/stoppen",
             "menu.settings": "Einstellungen…",
             "menu.quit": "Kazhi beenden",
@@ -354,6 +406,19 @@ enum Localization {
             "hist.sec": "Sek"
         ],
         "ru": [
+            "tab.captions": "Субтитры",
+            "menu.captions": "Живые субтитры (системный звук)",
+            "cap.section": "Живые субтитры из системного звука",
+            "cap.hotkey": "Субтитры:",
+            "cap.note": "Транскрибирует всё, что воспроизводит Mac — YouTube, звонки, фильмы — и показывает как субтитры. Требуется разрешение «Запись экрана» (там macOS хранит захват системного звука).",
+            "cap.translate": "Переводить субтитры в реальном времени",
+            "cap.showOriginal": "Показывать и оригинальный текст",
+            "cap.fontSize": "Размер субтитров",
+            "cap.screenrecPermission": "Запись экрана (захват системного звука)",
+            "cap.live": "LIVE",
+            "cap.waiting": "Жду звук…",
+            "err.screenrec": "Нужно разрешение «Запись экрана» для системного звука — Системные настройки → Конфиденциальность и безопасность → Запись экрана → Kazhi, затем перезапустите приложение.",
+
             "menu.toggle": "Старт/стоп диктовки",
             "menu.settings": "Настройки…",
             "menu.quit": "Выйти из Kazhi",
@@ -435,6 +500,19 @@ enum Localization {
             "hist.sec": "сек"
         ],
         "es": [
+            "tab.captions": "Subtítulos",
+            "menu.captions": "Subtítulos en vivo (audio del sistema)",
+            "cap.section": "Subtítulos en vivo del audio del sistema",
+            "cap.hotkey": "Subtítulos:",
+            "cap.note": "Transcribe todo lo que reproduce el Mac — YouTube, llamadas, películas — y lo muestra como subtítulos. Requiere el permiso de Grabación de pantalla (ahí gestiona macOS la captura del audio del sistema).",
+            "cap.translate": "Traducir subtítulos en tiempo real",
+            "cap.showOriginal": "Mostrar también el texto original",
+            "cap.fontSize": "Tamaño de los subtítulos",
+            "cap.screenrecPermission": "Grabación de pantalla (audio del sistema)",
+            "cap.live": "EN VIVO",
+            "cap.waiting": "Esperando audio…",
+            "err.screenrec": "Se requiere el permiso de Grabación de pantalla para capturar el audio del sistema — Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla → Kazhi, luego reinicia la app.",
+
             "menu.toggle": "Iniciar/detener dictado",
             "menu.settings": "Ajustes…",
             "menu.quit": "Salir de Kazhi",

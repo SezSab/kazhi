@@ -30,6 +30,9 @@ enum Localization {
 
     private static let tables: [String: [String: String]] = [
         "en": [
+            "cap.noTranslate": "Languages you understand — keep them original, don't translate:",
+            "cap.diarization": "Speaker diarization (S1/S2 labels with colors)",
+
             "tab.captions": "Captions",
             "menu.captions": "Live captions (system audio)",
             "cap.section": "Live captions from system audio",
@@ -124,6 +127,9 @@ enum Localization {
             "hist.sec": "sec"
         ],
         "bg": [
+            "cap.noTranslate": "Езици, които разбираш — остават в оригинал, без превод:",
+            "cap.diarization": "Разпознаване на говорители (S1/S2 етикети с цветове)",
+
             "tab.captions": "Субтитри",
             "menu.captions": "Live субтитри (системен звук)",
             "cap.section": "Live субтитри от системния звук",
@@ -218,6 +224,9 @@ enum Localization {
             "hist.sec": "сек"
         ],
         "tr": [
+            "cap.noTranslate": "Anladığın diller — orijinal kalır, çevrilmez:",
+            "cap.diarization": "Konuşmacı ayrımı (renkli S1/S2 etiketleri)",
+
             "tab.captions": "Altyazılar",
             "menu.captions": "Canlı altyazı (sistem sesi)",
             "cap.section": "Sistem sesinden canlı altyazı",
@@ -312,6 +321,9 @@ enum Localization {
             "hist.sec": "sn"
         ],
         "de": [
+            "cap.noTranslate": "Sprachen, die du verstehst — bleiben im Original, ohne Übersetzung:",
+            "cap.diarization": "Sprechererkennung (S1/S2-Labels mit Farben)",
+
             "tab.captions": "Untertitel",
             "menu.captions": "Live-Untertitel (Systemaudio)",
             "cap.section": "Live-Untertitel aus dem Systemaudio",
@@ -406,6 +418,9 @@ enum Localization {
             "hist.sec": "Sek"
         ],
         "ru": [
+            "cap.noTranslate": "Языки, которые вы понимаете — остаются в оригинале, без перевода:",
+            "cap.diarization": "Диаризация говорящих (метки S1/S2 с цветами)",
+
             "tab.captions": "Субтитры",
             "menu.captions": "Живые субтитры (системный звук)",
             "cap.section": "Живые субтитры из системного звука",
@@ -500,6 +515,9 @@ enum Localization {
             "hist.sec": "сек"
         ],
         "es": [
+            "cap.noTranslate": "Idiomas que entiendes — se mantienen en original, sin traducir:",
+            "cap.diarization": "Diarización de hablantes (etiquetas S1/S2 con colores)",
+
             "tab.captions": "Subtítulos",
             "menu.captions": "Subtítulos en vivo (audio del sistema)",
             "cap.section": "Subtítulos en vivo del audio del sistema",

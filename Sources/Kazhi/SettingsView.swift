@@ -219,12 +219,27 @@ struct CaptionsTab: View {
                         }
                     }
                     Toggle(L("cap.showOriginal"), isOn: $settings.captionShowOriginal)
+                    Text(L("cap.noTranslate"))
+                        .font(.caption).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))], alignment: .leading, spacing: 6) {
+                        ForEach(Self.targetLanguages, id: \.0) { code, name in
+                            Toggle(name, isOn: Binding(
+                                get: { settings.captionNoTranslateLangs.contains(code) },
+                                set: { on in
+                                    if on { settings.captionNoTranslateLangs.append(code) }
+                                    else { settings.captionNoTranslateLangs.removeAll { $0 == code } }
+                                }
+                            ))
+                            .toggleStyle(.checkbox)
+                        }
+                    }
                 }
             }
             Section {
+                Toggle(L("cap.diarization"), isOn: $settings.captionDiarization)
                 HStack {
                     Text(L("cap.fontSize"))
-                    Slider(value: $settings.captionFontSize, in: 14...34, step: 1)
+                    Slider(value: $settings.captionFontSize, in: 16...42, step: 1)
                         .frame(width: 180)
                     Text("\(Int(settings.captionFontSize)) pt")
                         .monospacedDigit()

@@ -88,6 +88,9 @@ final class AppSettings: ObservableObject {
     @Published var captionTargetLang: String { didSet { d.set(captionTargetLang, forKey: "captionTargetLang") } }
     @Published var captionShowOriginal: Bool { didSet { d.set(captionShowOriginal, forKey: "captionShowOriginal") } }
     @Published var captionFontSize: Double { didSet { d.set(captionFontSize, forKey: "captionFontSize") } }
+    @Published var captionDiarization: Bool { didSet { d.set(captionDiarization, forKey: "captionDiarization") } }
+    /// Languages the user understands — their segments show original only, untranslated.
+    @Published var captionNoTranslateLangs: [String] { didSet { d.set(captionNoTranslateLangs, forKey: "captionNoTranslateLangs") } }
 
     private init() {
         // Ключ: Keychain, с еднократна миграция от UserDefaults seed
@@ -127,7 +130,9 @@ final class AppSettings: ObservableObject {
         captionTranslate = d.object(forKey: "captionTranslate") as? Bool ?? false
         captionTargetLang = d.string(forKey: "captionTargetLang") ?? "bg"
         captionShowOriginal = d.object(forKey: "captionShowOriginal") as? Bool ?? true
-        captionFontSize = d.object(forKey: "captionFontSize") as? Double ?? 22
+        captionFontSize = d.object(forKey: "captionFontSize") as? Double ?? 26
+        captionDiarization = d.object(forKey: "captionDiarization") as? Bool ?? true
+        captionNoTranslateLangs = d.stringArray(forKey: "captionNoTranslateLangs") ?? []
     }
 
     /// Сглобява config JSON за Soniox WebSocket сесия.
@@ -179,6 +184,7 @@ final class AppSettings: ObservableObject {
             "client_reference_id": "kazhi-captions"
         ]
         if !languageHints.isEmpty { cfg["language_hints"] = languageHints }
+        if captionDiarization { cfg["enable_speaker_diarization"] = true }
         if captionTranslate {
             cfg["translation"] = ["type": "one_way", "target_language": captionTargetLang]
         }

@@ -1,8 +1,20 @@
 import Foundation
 import AppKit
 
-/// Live captions from system audio: capture what the Mac plays, transcribe
-/// (and optionally translate) in real time, render as cinema-style subtitles.
+/// One caption segment: a stretch of speech by one speaker in one language.
+/// Segments break on speaker change, language change, or an endpoint (<end>).
+struct CaptionSegment: Identifiable, Equatable {
+    let id: Int
+    var speaker: String?
+    var language: String?          // source language code
+    var original: String = ""
+    var translation: String = ""
+    var closed = false
+}
+
+/// Live captions from system audio: capture what the Mac plays, transcribe,
+/// selectively translate (skip languages the user understands) and render
+/// as cinema-style subtitles with speaker diarization.
 @MainActor
 final class CaptionController: ObservableObject {
     static let shared = CaptionController()
@@ -22,19 +34,19 @@ final class CaptionController: ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
-    @Published private(set) var originalText: String = ""
-    @Published private(set) var originalPartial: String = ""
-    @Published private(set) var translatedText: String = ""
-    @Published private(set) var translatedPartial: String = ""
-    @Published private(set) var sourceLanguage: String?
+    @Published private(set) var segments: [CaptionSegment] = []
+    @Published private(set) var partialOriginal: String = ""
+    @Published private(set) var partialTranslation: String = ""
+    @Published private(set) var speakersSeen: Set<String> = []
     @Published private(set) var audioLevel: Float = 0
 
     private var capture: SystemAudioCapture?
     private var client: SonioxClient?
+    private var nextSegmentID = 0
     private let settings = AppSettings.shared
 
-    /// Rolling window so captions read like live subtitles, not an endless page.
-    private let maxChars = 190
+    private let maxSegments = 3
+    private let maxSegmentChars = 260
 
     func toggle() {
         if state.isActive { stop() } else { start() }
@@ -53,9 +65,11 @@ final class CaptionController: ObservableObject {
         }
 
         state = .starting
-        originalText = ""; originalPartial = ""
-        translatedText = ""; translatedPartial = ""
-        sourceLanguage = nil
+        segments = []
+        partialOriginal = ""
+        partialTranslation = ""
+        speakersSeen = []
+        nextSegmentID = 0
 
         let client = SonioxClient()
         self.client = client
@@ -84,7 +98,7 @@ final class CaptionController: ObservableObject {
                 try await capture.start()
                 guard self.state == .starting else { return }
                 self.state = .running
-                DebugLog.log("captions: running (translate=\(self.settings.captionTranslate) → \(self.settings.captionTargetLang))")
+                DebugLog.log("captions: running (translate=\(self.settings.captionTranslate) → \(self.settings.captionTargetLang), skip=\(self.settings.captionNoTranslateLangs), diarization=\(self.settings.captionDiarization))")
                 CaptionPanelController.shared.show()
                 StatusBarController.shared?.refreshIcon()
             } catch {
@@ -95,6 +109,7 @@ final class CaptionController: ObservableObject {
 
     func stop() {
         guard state.isActive else { return }
+        DebugLog.log("captions stop: \(segments.count) segments; last orig='\(segments.last?.original.suffix(80) ?? "")' tr='\(segments.last?.translation.suffix(80) ?? "")'")
         capture?.stop()
         client?.endStream()
         client?.close()
@@ -104,38 +119,87 @@ final class CaptionController: ObservableObject {
         StatusBarController.shared?.refreshIcon()
     }
 
-    private func handle(_ update: SonioxUpdate) {
-        var newOriginal = "", newTranslated = ""
-        var partOriginal = "", partTranslated = ""
+    /// Should this source language be translated, per the user's rules?
+    func shouldTranslate(_ language: String?) -> Bool {
+        guard settings.captionTranslate else { return false }
+        guard let language else { return true }
+        if language == settings.captionTargetLang { return false }
+        return !settings.captionNoTranslateLangs.contains(language)
+    }
 
-        for token in update.newFinalTokens where !token.isControl {
-            if token.translationStatus == "translation" { newTranslated += token.text }
-            else {
-                newOriginal += token.text
-                if let lang = token.language { sourceLanguage = lang }
+    // MARK: - Token processing
+
+    private func handle(_ update: SonioxUpdate) {
+        for token in update.newFinalTokens {
+            if token.isControl {
+                // <end> closes the current segment
+                if var last = segments.last, !last.closed {
+                    last.closed = true
+                    segments[segments.count - 1] = last
+                }
+                continue
+            }
+            if token.translationStatus == "translation" {
+                appendTranslation(token)
+            } else {
+                appendOriginal(token)
             }
         }
-        for token in update.nonFinalTokens where !token.isControl {
-            if token.translationStatus == "translation" { partTranslated += token.text }
-            else { partOriginal += token.text }
-        }
 
-        if !newOriginal.isEmpty { originalText = trim(originalText + newOriginal) }
-        if !newTranslated.isEmpty { translatedText = trim(translatedText + newTranslated) }
-        originalPartial = partOriginal
-        translatedPartial = partTranslated
+        partialOriginal = update.nonFinalTokens
+            .filter { !$0.isControl && $0.translationStatus != "translation" }
+            .map(\.text).joined()
+        partialTranslation = update.nonFinalTokens
+            .filter { !$0.isControl && $0.translationStatus == "translation" }
+            .map(\.text).joined()
 
         if update.finished, state.isActive { stop() }
     }
 
-    /// Keeps the tail of the text, cutting at a word boundary.
-    private func trim(_ text: String) -> String {
-        guard text.count > maxChars else { return text }
-        let tail = String(text.suffix(maxChars))
-        if let space = tail.firstIndex(of: " ") {
-            return String(tail[tail.index(after: space)...])
+    private func appendOriginal(_ token: SonioxToken) {
+        if let speaker = token.speaker { speakersSeen.insert(speaker) }
+
+        let needNew: Bool
+        if let last = segments.last, !last.closed {
+            needNew = (token.speaker != nil && last.speaker != nil && token.speaker != last.speaker)
+                || (token.language != nil && last.language != nil && token.language != last.language)
+                || last.original.count > maxSegmentChars
+        } else {
+            needNew = true
         }
-        return tail
+
+        if needNew {
+            var seg = CaptionSegment(id: nextSegmentID)
+            nextSegmentID += 1
+            seg.speaker = token.speaker
+            seg.language = token.language
+            seg.original = token.text.trimmingCharacters(in: .init(charactersIn: " ")).isEmpty
+                ? token.text : String(token.text.drop(while: { $0 == " " }))
+            segments.append(seg)
+            if segments.count > maxSegments { segments.removeFirst(segments.count - maxSegments) }
+        } else {
+            var last = segments[segments.count - 1]
+            last.original += token.text
+            if last.speaker == nil { last.speaker = token.speaker }
+            if last.language == nil { last.language = token.language }
+            segments[segments.count - 1] = last
+        }
+    }
+
+    private func appendTranslation(_ token: SonioxToken) {
+        // Segments whose language the user understands keep original only
+        guard shouldTranslate(token.sourceLanguage) else { return }
+        // Attach to the most recent segment with a matching source language
+        for i in stride(from: segments.count - 1, through: 0, by: -1) {
+            if token.sourceLanguage == nil || segments[i].language == token.sourceLanguage {
+                segments[i].translation += token.text
+                return
+            }
+        }
+        if var last = segments.last {
+            last.translation += token.text
+            segments[segments.count - 1] = last
+        }
     }
 
     private func fail(_ message: String) {

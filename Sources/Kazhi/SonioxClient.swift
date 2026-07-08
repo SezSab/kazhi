@@ -5,6 +5,8 @@ struct SonioxToken {
     let isFinal: Bool
     let language: String?
     let translationStatus: String?
+    let speaker: String?
+    let sourceLanguage: String?
 
     /// Контролни tokens като <end>/<fin> не са текст за вкарване.
     var isControl: Bool { text.hasPrefix("<") && text.hasSuffix(">") }
@@ -112,7 +114,9 @@ final class SonioxClient: NSObject, URLSessionWebSocketDelegate {
                 text: text,
                 isFinal: t["is_final"] as? Bool ?? false,
                 language: t["language"] as? String,
-                translationStatus: t["translation_status"] as? String
+                translationStatus: t["translation_status"] as? String,
+                speaker: (t["speaker"] as? String) ?? (t["speaker"] as? Int).map(String.init),
+                sourceLanguage: t["source_language"] as? String
             )
             if let lang = token.language { detectedLanguage = lang }
             if token.isFinal { newFinal.append(token) } else { nonFinal.append(token) }

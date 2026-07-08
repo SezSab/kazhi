@@ -49,6 +49,7 @@ final class OverlayController {
         let host = NSHostingView(rootView: OverlayView()
             .environmentObject(DictationController.shared)
             .environmentObject(AppSettings.shared))
+        host.sizingOptions = []
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         host.autoresizingMask = [.width, .height]
         panel.contentView = host

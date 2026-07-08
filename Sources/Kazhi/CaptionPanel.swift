@@ -47,6 +47,9 @@ final class CaptionPanelController {
         let host = NSHostingView(rootView: CaptionView()
             .environmentObject(CaptionController.shared)
             .environmentObject(AppSettings.shared))
+        // Never let SwiftUI resize the window — the Spacer's unbounded ideal
+        // height otherwise balloons the panel to thousands of pixels off-screen
+        host.sizingOptions = []
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         host.autoresizingMask = [.width, .height]
         panel.contentView = host
@@ -66,203 +69,175 @@ final class CaptionPanelController {
 
 // MARK: - SwiftUI
 
+/// TV-style subtitles: centered dark strips on a transparent panel.
+/// The current utterance is big; the previous one sits above, small and dim,
+/// so you keep context while the translation catches up. Controls on hover only.
 struct CaptionView: View {
     @EnvironmentObject var controller: CaptionController
     @EnvironmentObject var settings: AppSettings
     @State private var hovering = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             Spacer(minLength: 0)
+            if hovering || !controller.state.isActive { controlBar }
             content
-                .padding(.horizontal, 30)
-                .padding(.top, 14)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .fill(LinearGradient(
-                                    colors: [Color.black.opacity(0.50), Color.black.opacity(0.68)],
-                                    startPoint: .top, endPoint: .bottom))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.22), Color.white.opacity(0.06)],
-                                        startPoint: .top, endPoint: .bottom),
-                                    lineWidth: 1)
-                        )
-                )
-                .padding(12)
         }
+        .padding(.bottom, 14)
+        .frame(maxWidth: .infinity)
         .onHover { hovering = $0 }
         .animation(.easeInOut(duration: 0.15), value: hovering)
     }
 
+    // MARK: content
+
     @ViewBuilder
     private var content: some View {
         if case .error(let message) = controller.state {
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                Text(message)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
+            strip {
+                Text(Image(systemName: "exclamationmark.triangle.fill")) .foregroundColor(.orange)
+                + Text("  " + message).foregroundColor(.white)
             }
+            .font(.system(size: 13))
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                header
-                captionStack
+            let segments = controller.segments
+            if segments.isEmpty && controller.partialOriginal.isEmpty {
+                strip {
+                    Text(L("cap.waiting")).foregroundColor(.white.opacity(0.45))
+                }
+                .font(.system(size: settings.captionFontSize * 0.6,
+                              weight: .medium, design: .rounded))
+            } else if segments.isEmpty {
+                // Speech started but nothing finalized yet — show the partial
+                strip {
+                    Text(controller.partialOriginal)
+                        .foregroundColor(.white.opacity(0.75))
+                }
+                .font(.system(size: settings.captionFontSize, weight: .bold, design: .rounded))
+            } else {
+                // Previous utterance — small, dim, one line of context
+                if segments.count >= 2 {
+                    let prev = segments[segments.count - 2]
+                    utteranceStrip(segment: prev, isCurrent: false)
+                        .transition(.opacity)
+                }
+                // Current utterance — the star
+                if let current = segments.last {
+                    utteranceStrip(segment: current, isCurrent: true)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
             }
         }
     }
 
-    private var header: some View {
+    /// One utterance rendered as centered subtitle strips.
+    @ViewBuilder
+    private func utteranceStrip(segment: CaptionSegment, isCurrent: Bool) -> some View {
+        let translated = controller.shouldTranslate(segment.language)
+        let mainSize = isCurrent ? settings.captionFontSize : settings.captionFontSize * 0.55
+        let opacity: Double = isCurrent ? 1.0 : 0.55
+        let partialO = isCurrent ? controller.partialOriginal : ""
+        let partialT = isCurrent ? controller.partialTranslation : ""
+        let lines = isCurrent ? 3.0 : 1.2
+
+        // Translation takes the main strip as soon as it starts arriving;
+        // until then the original holds the stage so nothing feels missing.
+        let hasTranslation = translated && !(segment.translation.isEmpty && partialT.isEmpty)
+        let mainFinal = hasTranslation ? segment.translation : segment.original
+        let mainPartial = hasTranslation ? partialT : partialO
+
+        VStack(spacing: 5) {
+            // Small original above the translation — context for the big line
+            if isCurrent, hasTranslation, settings.captionShowOriginal,
+               !(segment.original.isEmpty && partialO.isEmpty) {
+                strip {
+                    subtitleText(final: segment.original, partial: partialO,
+                                 size: mainSize * 0.5, opacity: 0.6, lines: 1.5)
+                }
+                .font(.system(size: mainSize * 0.5, weight: .medium, design: .rounded))
+            }
+
+            if !(mainFinal.isEmpty && mainPartial.isEmpty) {
+                strip {
+                    speakerPrefix(segment, size: mainSize)
+                    + subtitleText(final: mainFinal, partial: mainPartial,
+                                   size: mainSize, opacity: opacity, lines: lines)
+                }
+                .font(.system(size: mainSize, weight: .bold, design: .rounded))
+            }
+        }
+    }
+
+    // MARK: text pieces
+
+    /// Colored "S1 · " prefix when several speakers are in play.
+    private func speakerPrefix(_ segment: CaptionSegment, size: Double) -> Text {
+        guard settings.captionDiarization, controller.speakersSeen.count > 1,
+              let s = segment.speaker, let n = Int(s) else { return Text("") }
+        let colors: [Color] = [.cyan, .orange, .green, .pink, .purple, .yellow, .mint, .indigo]
+        let color = colors[(n - 1 + colors.count) % colors.count]
+        return Text("S\(s) ")
+            .font(.system(size: size * 0.62, weight: .heavy, design: .rounded))
+            .foregroundColor(color)
+    }
+
+    /// Tail-trimmed subtitle text — the latest words are always visible.
+    private func subtitleText(final: String, partial: String,
+                              size: Double, opacity: Double, lines: Double) -> Text {
+        let budget = max(20, Int(Double(Self.charBudget(for: size)) * lines / 3.0) - partial.count)
+        let shown = Self.tail(final, budget: budget)
+        return Text(shown).foregroundColor(.white.opacity(opacity))
+            + Text(partial).foregroundColor(.white.opacity(opacity * 0.5))
+    }
+
+    /// The dark strip behind each subtitle block — YouTube/TV style.
+    private func strip(@ViewBuilder _ text: () -> Text) -> some View {
+        text()
+            .multilineTextAlignment(.center)
+            .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.black.opacity(0.74))
+            )
+            .frame(maxWidth: 920)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: controls (hover only)
+
+    private var controlBar: some View {
         HStack(spacing: 10) {
             LiveDot(active: controller.state == .running)
             Text(L("cap.live"))
                 .font(.system(size: 10, weight: .heavy))
-                .foregroundStyle(.white.opacity(0.55))
-                .kerning(1.6)
-
+                .foregroundStyle(.white.opacity(0.6))
+                .kerning(1.5)
             if settings.captionTranslate {
                 LangChip(text: "→ \(settings.captionTargetLang.uppercased())")
             }
-
+            if let lang = controller.segments.last?.language {
+                LangChip(text: lang.uppercased())
+            }
             WaveformView(level: controller.audioLevel, active: controller.state == .running)
                 .frame(width: 44, height: 14)
-                .opacity(0.75)
-
-            Spacer()
-
-            if hovering {
-                Button { controller.stop() } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 17))
-                        .foregroundStyle(.white.opacity(0.7))
-                }
-                .buttonStyle(.plain)
-                .help(L("overlay.stop"))
+                .opacity(0.8)
+            Button { controller.stop() } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.white.opacity(0.75))
             }
+            .buttonStyle(.plain)
+            .help(L("overlay.stop"))
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Color.black.opacity(0.74)))
+        .transition(.opacity)
     }
 
-    @ViewBuilder
-    private var captionStack: some View {
-        let segments = controller.segments
-        if segments.isEmpty && controller.partialOriginal.isEmpty {
-            Text(L("cap.waiting"))
-                .font(.system(size: settings.captionFontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.32))
-        } else {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                    SegmentView(
-                        segment: segment,
-                        isLast: index == segments.count - 1,
-                        partialOriginal: index == segments.count - 1 ? controller.partialOriginal : "",
-                        partialTranslation: index == segments.count - 1 ? controller.partialTranslation : "",
-                        emphasis: emphasis(index: index, total: segments.count),
-                        showSpeaker: settings.captionDiarization && controller.speakersSeen.count > 1
-                    )
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
-            }
-            .animation(.easeOut(duration: 0.18), value: segments.map(\.id))
-        }
-    }
-
-    /// Older segments fade out — the newest is fully bright.
-    private func emphasis(index: Int, total: Int) -> Double {
-        let age = total - 1 - index
-        switch age {
-        case 0: return 1.0
-        case 1: return 0.55
-        default: return 0.32
-        }
-    }
-}
-
-/// One caption segment: speaker chip + language chip + big main line
-/// (translation when translated, original otherwise) + optional small original.
-struct SegmentView: View {
-    @EnvironmentObject var controller: CaptionController
-    @EnvironmentObject var settings: AppSettings
-
-    let segment: CaptionSegment
-    let isLast: Bool
-    let partialOriginal: String
-    let partialTranslation: String
-    let emphasis: Double
-    let showSpeaker: Bool
-
-    private static let speakerColors: [Color] = [
-        .cyan, .orange, .green, .pink, .purple, .yellow, .mint, .indigo
-    ]
-
-    private var speakerColor: Color {
-        guard let s = segment.speaker, let n = Int(s) else { return .white }
-        return Self.speakerColors[(n - 1 + Self.speakerColors.count) % Self.speakerColors.count]
-    }
-
-    private var translated: Bool {
-        controller.shouldTranslate(segment.language)
-            && !(segment.translation.isEmpty && partialTranslation.isEmpty)
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            if showSpeaker, let speaker = segment.speaker {
-                Text("S\(speaker)")
-                    .font(.system(size: 11, weight: .heavy, design: .rounded))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Capsule().fill(speakerColor.opacity(0.28)))
-                    .foregroundStyle(speakerColor)
-                    .padding(.top, 5)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                if translated {
-                    if settings.captionShowOriginal {
-                        line(final: segment.original, partial: partialOriginal,
-                             size: settings.captionFontSize * 0.58, opacity: 0.5,
-                             weight: .medium)
-                    }
-                    line(final: segment.translation, partial: partialTranslation,
-                         size: settings.captionFontSize, opacity: 1.0, weight: .bold)
-                } else {
-                    line(final: segment.original, partial: partialOriginal,
-                         size: settings.captionFontSize, opacity: 1.0, weight: .bold)
-                }
-            }
-
-            if let lang = segment.language {
-                LangChip(text: lang.uppercased())
-                    .padding(.top, 5)
-            }
-        }
-        .opacity(emphasis)
-    }
-
-    private func line(final: String, partial: String, size: Double,
-                      opacity: Double, weight: Font.Weight) -> some View {
-        let part = isLast ? partial : ""
-        // Subtitles must always show the LATEST words: when the text outgrows
-        // ~3 lines, trim from the FRONT (word boundary) with a leading ellipsis.
-        let shown = Self.tail(final, budget: Self.charBudget(for: size) - part.count)
-        return (Text(shown).foregroundColor(.white.opacity(opacity))
-         + Text(part).foregroundColor(.white.opacity(opacity * 0.45)))
-            .font(.system(size: size, weight: weight, design: .rounded))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .shadow(color: .black.opacity(0.65), radius: 2.5, y: 1)
-            .contentTransition(.opacity)
-            .animation(.linear(duration: 0.1), value: final)
-    }
+    // MARK: helpers
 
     /// ~3 lines worth of characters at this font size on the panel width.
     private static func charBudget(for size: Double) -> Int {

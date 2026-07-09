@@ -4,8 +4,8 @@
 
 Press a global hotkey in *any* app → speak → your words stream into the active window as you talk. A floating overlay shows the live transcript. Or flip on **Live Captions** and Kazhi transcribes — and optionally translates — whatever your Mac is playing (YouTube, calls, movies) as cinema-style subtitles.
 
-![Live captions: English audio translated to Bulgarian in real time, with speaker labels](docs/live-captions.png)
-*Live captions while watching a video: the original small on top, the translation big below, speaker labels from real-time diarization.*
+![Live captions translating Spanish audio to English in real time](docs/live-captions-translate.png)
+*Live captions while watching a video: the original small on top, the translation big below — fully in real time.*
 
 ## Install
 
@@ -26,6 +26,20 @@ Requires macOS 14+, Xcode command line tools, and a [Soniox API key](https://con
 - **Multilingual interface** — English, Bulgarian, Turkish, German, Russian, Spanish (follows the system language, switchable in Settings)
 - **Full Soniox v5 controls** — 60+ transcription languages, language hints (with strict mode), automatic language identification, endpoint detection (max delay / sensitivity / latency level), custom vocabulary & context for domain terms, and real-time translation
 - **Menu bar app** — no Dock icon, dictation history (local only), launch at login, API key stored in the macOS Keychain
+
+## Screenshots
+
+Real-time translation with per-language rules and speaker diarization — mixed-language audio stays readable: languages you know remain original, the rest translate.
+
+| | |
+|---|---|
+| ![Caption settings: hotkey, real-time translation, per-language rules, diarization](docs/settings-captions.png) | ![General settings: hotkey recorder, push-to-talk or toggle, launch at login](docs/settings-general.png) |
+| *Captions: translation target, languages to keep original, diarization* | *General: hotkey, push-to-talk or toggle, behavior* |
+| ![Advanced settings: Soniox model picker, custom vocabulary and context](docs/settings-advanced.png) | ![Transcription settings: language hints, endpoint detection tuning](docs/settings-transcription.png) |
+| *Advanced: model picker, custom vocabulary & context, translation for dictation* | *Transcription: language hints, endpoint detection tuning* |
+
+![Live captions with speaker diarization, English to Bulgarian](docs/live-captions.png)
+*Speaker labels (S1/S2) from real-time diarization while translating English to Bulgarian.*
 
 ## Build from source
 

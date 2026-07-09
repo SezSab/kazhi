@@ -64,6 +64,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 CaptionController.shared.toggle()
             }
         }
+        DistributedNotificationCenter.default().addObserver(
+            forName: .init("bg.nux.kazhi.settings"), object: nil, queue: .main
+        ) { note in
+            let tab = note.object as? String
+            Task { @MainActor in
+                if let tab { SettingsNav.shared.tab = tab }
+                StatusBarController.shared?.openSettings()
+            }
+        }
     }
 }
 

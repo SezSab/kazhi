@@ -1,25 +1,39 @@
 import SwiftUI
 import KeyboardShortcuts
 
+/// Allows selecting the settings tab programmatically (menu, debug hooks).
+@MainActor
+final class SettingsNav: ObservableObject {
+    static let shared = SettingsNav()
+    @Published var tab: String = "general"
+}
+
 struct SettingsRootView: View {
     @EnvironmentObject var settings: AppSettings
+    @ObservedObject var nav = SettingsNav.shared
 
     var body: some View {
-        TabView {
+        TabView(selection: $nav.tab) {
             GeneralTab()
                 .tabItem { Label(L("tab.general"), systemImage: "gearshape") }
+                .tag("general")
             TranscriptionTab()
                 .tabItem { Label(L("tab.transcription"), systemImage: "waveform") }
+                .tag("transcription")
             InsertionTab()
                 .tabItem { Label(L("tab.insertion"), systemImage: "keyboard") }
+                .tag("insertion")
             CaptionsTab()
                 .tabItem { Label(L("tab.captions"), systemImage: "captions.bubble") }
+                .tag("captions")
             AdvancedTab()
                 .tabItem { Label(L("tab.advanced"), systemImage: "slider.horizontal.3") }
+                .tag("advanced")
             HistoryTab()
                 .tabItem { Label(L("tab.history"), systemImage: "clock.arrow.circlepath") }
+                .tag("history")
         }
-        .frame(width: 560, height: 500)
+        .frame(width: 640, height: 520)
         .id(settings.uiLanguage) // re-render the whole tree on language change
     }
 }

@@ -4,6 +4,9 @@
 
 Press a global hotkey in *any* app → speak → your words stream into the active window as you talk. A floating overlay shows the live transcript. Or flip on **Live Captions** and Kazhi transcribes — and optionally translates — whatever your Mac is playing (YouTube, calls, movies) as cinema-style subtitles.
 
+![Live captions: English audio translated to Bulgarian in real time, with speaker labels](docs/live-captions.png)
+*Live captions while watching a video: the original small on top, the translation big below, speaker labels from real-time diarization.*
+
 ## Install
 
 ```bash
